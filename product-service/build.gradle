@@ -37,6 +37,10 @@ dependencies {
 	testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }
