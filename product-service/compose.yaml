@@ -1,0 +1,22 @@
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: orderflow-product-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orderflow_product
+      POSTGRES_USER: orderflow
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - product_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orderflow -d orderflow_product"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  product_data:
