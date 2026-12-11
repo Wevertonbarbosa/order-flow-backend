@@ -203,6 +203,32 @@ class ProductServiceApplicationTests {
     assertTrue(migrationV1Applied, "A migration V1 deveria estar aplicada.");
   }
 
+  @Test
+  void deveRetornarSaudeDaAplicacaoComoAtiva() throws Exception {
+    // Confirma o estado geral da aplicação.
+    mockMvc.perform(get("/actuator/health"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("UP"));
+  }
+
+  @Test
+  void deveRetornarSaudeDoBancoComoAtiva() throws Exception {
+    // Confirma a conexão real com o PostgreSQL temporário.
+    mockMvc.perform(get("/actuator/health/db"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("UP"));
+  }
+
+  @Test
+  void deveRetornarInformacoesDaAplicacao() throws Exception {
+    // Confirma os metadados configurados para o Actuator.
+    mockMvc.perform(get("/actuator/info"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.app.name").value("product-service"))
+        .andExpect(jsonPath("$.app.description")
+            .value("Microsserviço responsável pelo gerenciamento de produtos do OrderFlow."));
+  }
+
   private Product salvarProduto(String name, String price) {
     Product product = new Product();
     product.setName(name);
