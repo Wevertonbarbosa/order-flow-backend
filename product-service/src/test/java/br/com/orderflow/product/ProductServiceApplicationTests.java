@@ -74,7 +74,7 @@ class ProductServiceApplicationTests {
         .andExpect(jsonPath("$.name").value("Café especial"))
         .andExpect(jsonPath("$.price").value(19.90))
         .andReturn()
-        .getResponse()
+        .getResponse() 
         .getContentAsString();
 
     Long id = Long.valueOf(com.jayway.jsonpath.JsonPath.read(response, "$.id").toString());
