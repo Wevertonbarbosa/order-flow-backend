@@ -4,6 +4,9 @@ package br.com.orderflow.product.domain.service;
 import java.math.BigDecimal;
 
 import org.springframework.beans.BeanUtils;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import br.com.orderflow.product.api.dto.ProductRequest;
@@ -35,6 +38,7 @@ public class ProductService {
   }
 
   // GET por ID
+  @Cacheable(cacheNames = "products", key = "#id")
   public ProductResponse findById(Long id) {
     Product product = productRepository.findById(id)
         .orElseThrow(() -> new ProductNotFoundException("Produto não encontrado."));
@@ -61,6 +65,7 @@ public class ProductService {
   }
 
   // PUT
+  @CachePut(cacheNames = "products", key = "#id")
   public ProductResponse update(Long id, ProductRequest request) {
 
     if (request == null) {
@@ -79,6 +84,7 @@ public class ProductService {
   }
 
   // DELETE
+  @CacheEvict(cacheNames = "products", key = "#id")
   public void delete(Long id) {
     Product product = productRepository.findById(id)
         .orElseThrow(() -> new ProductNotFoundException("Produto não encontrado."));
