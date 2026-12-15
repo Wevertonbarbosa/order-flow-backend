@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -31,6 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.testcontainers.containers.GenericContainer;
+
 @Testcontainers
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -39,8 +42,11 @@ class ProductServiceApplicationTests {
   private static final Long ID_INEXISTENTE = Long.MAX_VALUE;
 
   @Container
-  private static final PostgreSQLContainer postgres =
-      new PostgreSQLContainer("postgres:17");
+  private static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17");
+
+  @Container
+  private static final GenericContainer<?> redis = new GenericContainer<>("redis:8")
+      .withExposedPorts(6379);
 
   @Autowired
   private Flyway flyway;
@@ -56,6 +62,8 @@ class ProductServiceApplicationTests {
     registry.add("spring.datasource.url", postgres::getJdbcUrl);
     registry.add("spring.datasource.username", postgres::getUsername);
     registry.add("spring.datasource.password", postgres::getPassword);
+    registry.add("spring.data.redis.host", redis::getHost);
+    registry.add("spring.data.redis.port", redis::getFirstMappedPort);
   }
 
   @BeforeEach
@@ -67,14 +75,14 @@ class ProductServiceApplicationTests {
   void deveCriarEPersistirProduto() throws Exception {
     // Cria o produto pela API e confirma a persistência.
     String response = mockMvc.perform(post("/api/products")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"name\":\"Café especial\",\"price\":19.90}"))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"name\":\"Café especial\",\"price\":19.90}"))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.id").isNumber())
         .andExpect(jsonPath("$.name").value("Café especial"))
         .andExpect(jsonPath("$.price").value(19.90))
         .andReturn()
-        .getResponse() 
+        .getResponse()
         .getContentAsString();
 
     Long id = Long.valueOf(com.jayway.jsonpath.JsonPath.read(response, "$.id").toString());
@@ -91,9 +99,9 @@ class ProductServiceApplicationTests {
 
     // Retorna a página pedida com os metadados corretos.
     mockMvc.perform(get("/api/products")
-            .param("page", "0")
-            .param("size", "2")
-            .param("sort", "id,asc"))
+        .param("page", "0")
+        .param("size", "2")
+        .param("sort", "id,asc"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content.length()").value(2))
         .andExpect(jsonPath("$.content[0].name").value("Produto A"))
@@ -123,9 +131,9 @@ class ProductServiceApplicationTests {
 
     // Filtra pela parte do nome e retorna o produto correspondente.
     mockMvc.perform(get("/api/products")
-            .param("name", "café")
-            .param("page", "0")
-            .param("size", "10"))
+        .param("name", "café")
+        .param("page", "0")
+        .param("size", "10"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content.length()").value(1))
         .andExpect(jsonPath("$.content[0].name").value("Café especial"))
@@ -139,8 +147,8 @@ class ProductServiceApplicationTests {
 
     // Atualiza pela API e confirma os novos dados no banco.
     mockMvc.perform(put("/api/products/{id}", product.getId())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"name\":\"Nome atualizado\",\"price\":25.50}"))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"name\":\"Nome atualizado\",\"price\":25.50}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(product.getId()))
         .andExpect(jsonPath("$.name").value("Nome atualizado"))
@@ -175,8 +183,8 @@ class ProductServiceApplicationTests {
   void deveRetornarNaoEncontradoAoAtualizarProdutoInexistente() throws Exception {
     // Retorna 404 sem criar produto para um identificador ausente.
     mockMvc.perform(put("/api/products/{id}", ID_INEXISTENTE)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"name\":\"Produto\",\"price\":10.00}"))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"name\":\"Produto\",\"price\":10.00}"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.message").value("Produto não encontrado."));
 

@@ -29,14 +29,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.testcontainers.containers.GenericContainer;
+
 @Testcontainers
 @SpringBootTest
 @AutoConfigureMockMvc
 class ProductCacheIntegrationTests {
 
   @Container
-  private static final PostgreSQLContainer postgres =
-      new PostgreSQLContainer("postgres:17");
+  private static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17");
+
+  @Container
+  private static final GenericContainer<?> redis = new GenericContainer<>("redis:8")
+      .withExposedPorts(6379);
 
   @Autowired
   private MockMvc mockMvc;
@@ -52,6 +57,8 @@ class ProductCacheIntegrationTests {
     registry.add("spring.datasource.url", postgres::getJdbcUrl);
     registry.add("spring.datasource.username", postgres::getUsername);
     registry.add("spring.datasource.password", postgres::getPassword);
+    registry.add("spring.data.redis.host", redis::getHost);
+    registry.add("spring.data.redis.port", redis::getFirstMappedPort);
   }
 
   @BeforeEach
@@ -91,8 +98,8 @@ class ProductCacheIntegrationTests {
 
     // Atualiza o banco e substitui o valor no cache.
     mockMvc.perform(put("/api/products/{id}", product.getId())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"name\":\"Nome atualizado\",\"price\":25.50}"))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"name\":\"Nome atualizado\",\"price\":25.50}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("Nome atualizado"))
         .andExpect(jsonPath("$.price").value(25.50));
